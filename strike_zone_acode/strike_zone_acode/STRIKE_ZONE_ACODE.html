@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#08121a"><title>STRIKE ZONE | Online</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#f4f7f8;font-family:system-ui,Arial;touch-action:none}#world{position:fixed;inset:0}canvas{display:block}
+.panel{background:#08131de8;border:1px solid #ffffff30;border-radius:10px;padding:8px 11px;backdrop-filter:blur(8px);box-shadow:0 4px 16px #0005}
+#hud{position:fixed;inset:0;pointer-events:none}#top{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px}.eyebrow{font-size:9px;letter-spacing:2px;color:#93c9d9;font-weight:900}.value{font-size:13px;font-weight:900}#ammo{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}#center{position:absolute;left:50%;top:47%;width:24px;height:24px;transform:translate(-50%,-50%)}#center:before,#center:after{content:"";position:absolute;background:#eaf7ff;box-shadow:0 0 4px #000}#center:before{width:2px;height:22px;left:11px}#center:after{height:2px;width:22px;top:10px}
+#notice{position:absolute;top:21%;width:100%;text-align:center;font-size:clamp(18px,4vw,30px);font-weight:1000;text-shadow:0 3px 8px #000}
+#bottom{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:14px;right:14px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}#stick{width:108px;height:108px;border:2px solid #ffffff65;border-radius:50%;background:#06101888;position:relative;pointer-events:auto;touch-action:none}#knob{position:absolute;left:29px;top:29px;width:46px;height:46px;border:2px solid #fff9;border-radius:50%;background:#dceaf4aa}
+.actions{display:flex;align-items:end;gap:9px;pointer-events:auto}button,select,input{font:inherit;color:white;background:#173647;border:1px solid #ffffff55;border-radius:10px;padding:10px}button{font-weight:900;cursor:pointer;touch-action:manipulation}button:active{filter:brightness(1.4)}.round{width:67px;height:67px;border-radius:50%;font-size:10px;padding:4px}.fire{width:86px;height:86px;background:#a93830;border-color:#ffd2c9;font-size:14px}
+#menu{position:fixed;z-index:5;inset:0;display:grid;place-items:center;padding:14px;background:linear-gradient(140deg,#08121af5,#172e3bf5)}.card{width:min(480px,100%);max-height:96dvh;overflow:auto;padding:22px;border:1px solid #ffffff35;border-radius:20px;background:#08131df5;box-shadow:0 18px 70px #000b}.brand{font-size:clamp(34px,9vw,52px);font-weight:1000;letter-spacing:2px;line-height:1}.sub{font-size:10px;letter-spacing:3px;color:#77dfff;font-weight:900}h2{font-size:14px;margin:16px 0 7px;color:#b9d0dc;letter-spacing:1px}.muted{font-size:12px;color:#aebfc8;line-height:1.45}.wide{width:100%;margin:4px 0}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.grid button{font-size:12px}.selected{outline:2px solid #5fd5ff;background:#20536b}.row{display:flex;gap:7px}.row>*{flex:1}.primary{background:#147fa5}.hidden{display:none!important}#admin{position:fixed;z-index:6;right:8px;top:68px;width:220px;display:none;pointer-events:auto}#admin button{width:100%;margin-top:5px;font-size:11px}#killstreak{position:fixed;z-index:4;left:50%;top:60%;transform:translateX(-50%);pointer-events:auto}#scoreboard{position:fixed;z-index:3;left:50%;top:12px;transform:translateX(-50%);font-size:12px;font-weight:900;text-shadow:0 2px 5px #000;pointer-events:none;text-align:center}
+@media(orientation:landscape){#stick{width:88px;height:88px}#knob{left:20px;top:20px}#bottom{bottom:6px}.round{width:60px;height:60px}.fire{width:76px;height:76px}}
+</style></head><body>
+<div id="world"></div><div id="hud"><div id="top"><div class="panel"><div class="eyebrow">STRIKE ZONE</div><div class="value"><span id="modeHud">LOBBY</span> · <span id="mapHud">SELECT MATCH</span></div><div class="value">K <span id="kills">0</span> / D <span id="deaths">0</span> · LV <span id="level">1</span></div></div><div class="panel" style="text-align:right"><div class="eyebrow" id="weaponHud">ASSAULT RIFLE</div><div id="ammo">30 / 120</div></div></div><div id="scoreboard"></div><div id="center"></div><div id="notice"></div><button id="killstreak" class="hidden"></button><div id="bottom"><div id="stick"><div id="knob"></div></div><div class="actions"><button class="round" id="reload">RELOAD</button><button class="round" id="swap">SWAP</button><button class="round fire" id="fire">FIRE</button></div></div></div>
+<div id="admin" class="panel"><b>ADMIN CONSOLE</b><div class="muted">Server-authorized tools</div><button id="aim">Aim assist: OFF</button><button id="xray">X-ray vision: OFF</button><input id="adminNoticeText" class="wide" placeholder="Announcement"><button id="announce">SEND ANNOUNCEMENT</button></div>
+<div id="menu"><div class="card"><div class="sub">ONLINE MULTIPLAYER FPS</div><div class="brand">STRIKE ZONE</div><p class="muted">A modern military-style arena shooter. Original maps, original visuals and fast arcade combat.</p>
+<h2>OPERATOR</h2><input id="callsign" class="wide" maxlength="18" value="Operator">
+<h2>MULTIPLAYER SERVER</h2><input id="serverAddress" class="wide" placeholder="https://your-server.example.com"><div class="muted">Paste your hosted Strike Zone server URL. Acode Preview runs the game screen; multiplayer needs the Node.js server running separately.</div>
+<h2>GAME MODE</h2><div class="grid"><button id="tdm" class="selected">TEAM DEATHMATCH</button><button id="ffa">FREE FOR ALL</button></div>
+<h2>TEAM SIZE</h2><div class="grid" id="sizes"><button data-size="1" class="selected">1v1</button><button data-size="2">2v2</button><button data-size="3">3v3</button><button data-size="4">4v4</button><button data-size="5">5v5</button></div>
+<h2>WEAPON LOADOUT</h2><div class="grid" id="weapons"><button data-weapon="assault" class="selected">ASSAULT RIFLE</button><button data-weapon="smg">SMG</button><button data-weapon="sniper">SNIPER</button><button data-weapon="shotgun">SHOTGUN</button><button data-weapon="lmg">LMG</button><button data-weapon="pistol">PISTOL</button></div>
+<button id="play" class="wide primary" style="margin-top:12px">FIND MATCH</button><div id="queueText" class="muted">The game server must be running before matchmaking.</div>
+<h2>PROGRESSION</h2><div class="muted">Earn XP, level up, track wins and unlock your personal milestones. Progress saves on the server.</div>
+<h2>ADMIN ACCESS</h2><input id="adminPassword" type="password" class="wide" placeholder="Server admin password"><button id="adminLogin" class="wide">LOGIN TO ADMIN CONSOLE</button><div id="adminMsg" class="muted"></div>
+<p class="muted">Controls: mobile left stick to move, drag the right side to look, FIRE to shoot. Desktop: WASD + mouse look, click to fire, R reload, 1–6 switch weapons, Tab scoreboard.</p></div></div>
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=> {
+const $=id=>document.getElementById(id); let socket=null;
+let scene,camera,renderer,me=null,players={},meshes={},room=false,mode="Team Deathmatch",teamSize=1,weapon="assault";
+const defs={assault:{name:"ASSAULT RIFLE",mag:30,reserve:120,delay:145},smg:{name:"SMG",mag:36,reserve:144,delay:85},sniper:{name:"SNIPER RIFLE",mag:5,reserve:30,delay:900},shotgun:{name:"SHOTGUN",mag:8,reserve:48,delay:650},lmg:{name:"LIGHT MACHINE GUN",mag:60,reserve:180,delay:210},pistol:{name:"PISTOL",mag:12,reserve:60,delay:250}};
+let ammo=30,reserve=120,reloading=false,lastShot=0,yaw=0,pitch=0,move={x:0,y:0},keys={},adminAim=false,xray=false,aimPointer=null,lastX=0,lastY=0,profile={level:1,xp:0};
+function notice(t){$("notice").textContent=t;setTimeout(()=>{if($("notice").textContent===t)$("notice").textContent=""},1900)}
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x9aa9a8);scene.fog=new THREE.Fog(0x9aa9a8,34,105);
+ camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,180);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$("world").appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xdcecff,0x38434a,2.0));let sun=new THREE.DirectionalLight(0xffe5c6,2.5);sun.position.set(-18,35,12);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+ buildArena("Harbor District");makeWeaponView();animate();
+}
+function addBox(x,y,z,sx,sy,sz,color,rough=.9){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color,roughness:rough}));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData.arena=true;scene.add(m);return m}
+function buildArena(name){
+ scene.children.filter(o=>o.userData.arena).forEach(o=>{scene.remove(o);o.geometry?.dispose();});
+ const palette=name.includes("Dust")?[0x9a805c,0x6c5c45]:name.includes("Metro")?[0x667078,0x40494f]:name.includes("Frost")?[0x9caeb4,0x536a77]:[0x50666b,0x293c44];
+ let floor=new THREE.Mesh(new THREE.PlaneGeometry(110,110),new THREE.MeshStandardMaterial({color:palette[0],roughness:1}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;floor.userData.arena=true;scene.add(floor);
+ let grid=new THREE.GridHelper(110,44,0x7d8a84,0x6c7b78);grid.position.y=.025;grid.userData.arena=true;scene.add(grid);
+ for(let i=-2;i<=2;i++){addBox(i*19,2.6,-23,11,5.2,4,palette[1]);addBox(i*19,2.6,23,11,5.2,4,palette[1]);}
+ for(let i=-1;i<=1;i++){addBox(-27,1.8,i*17,4,3.6,10,palette[1]);addBox(27,1.8,i*17,4,3.6,10,palette[1]);}
+ for(let i=0;i<8;i++){let x=(i%4-1.5)*13,z=(Math.floor(i/4)-.5)*15;addBox(x,1.1,z,3.4,2.2,3.4,0x35474a);}
+ // overhead industrial beams
+ for(let z of [-30,30])addBox(0,8,z,65,.5,.6,0x27383d);
+ $("mapHud").textContent=name.toUpperCase();
+}
+function makeWeaponView(){
+ const group=new THREE.Group();let dark=new THREE.MeshStandardMaterial({color:0x182126,metalness:.55,roughness:.4}),grip=new THREE.MeshStandardMaterial({color:0x343a3b});
+ let body=new THREE.Mesh(new THREE.BoxGeometry(.28,.22,.8),dark);body.position.set(.42,-.34,-.75);group.add(body);
+ let barrel=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.72,10),dark);barrel.rotation.x=Math.PI/2;barrel.position.set(.42,-.27,-1.3);group.add(barrel);
+ let sight=new THREE.Mesh(new THREE.BoxGeometry(.12,.13,.17),grip);sight.position.set(.42,-.19,-.73);group.add(sight);
+ camera.add(group);scene.add(camera);
+}
+function makePlayer(id){
+ const g=new THREE.Group(),uniform=new THREE.MeshStandardMaterial({color:0x334b50,roughness:.9}),skin=new THREE.MeshStandardMaterial({color:0xb77d55});
+ let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.72,4,8),uniform);torso.position.y=1.05;torso.castShadow=true;g.add(torso);
+ let head=new THREE.Mesh(new THREE.SphereGeometry(.23,12,10),skin);head.position.y=1.72;g.add(head);
+ let vest=new THREE.Mesh(new THREE.BoxGeometry(.65,.48,.25),new THREE.MeshStandardMaterial({color:0x26383c}));vest.position.set(0,1.08,.18);g.add(vest);
+ g.userData.id=id;scene.add(g);meshes[id]=g;return g;
+}
+function sync(list,score){
+ let active=new Set();list.forEach(p=>{active.add(p.id);players[p.id]=p;let g=meshes[p.id]||makePlayer(p.id);g.position.set(p.x,0,p.z);g.rotation.y=p.yaw;g.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color.set(p.team===0?0x376d9b:0x98453d);o.material.transparent=xray&&p.id!==me;o.material.opacity=xray&&p.id!==me?.48:1;o.material.depthWrite=!(xray&&p.id!==me);}});});
+ Object.keys(meshes).forEach(id=>{if(!active.has(id)){scene.remove(meshes[id]);delete meshes[id];delete players[id];}});
+ const self=players[me];if(self){$("kills").textContent=self.kills;$("deaths").textContent=self.deaths;}
+ if(score){$("scoreboard").textContent=mode==="Free For All"?"FREE FOR ALL · "+list.slice().sort((a,b)=>b.kills-a.kills).map(p=>p.name+":"+p.kills).join("   "):"BLUE "+score[0]+" — "+score[1]+" RED";}
+}
+function setWeapon(k){weapon=k;ammo=defs[k].mag;reserve=defs[k].reserve;$("weaponHud").textContent=defs[k].name;$("ammo").textContent=ammo+" / "+reserve;if(socket?.connected)socket.emit("chooseWeapon",k);}
+function queue(){
+ const address=$("serverAddress").value.trim();
+ if(!address){$("queueText").textContent="Enter your hosted server URL first. Acode can preview the client, but it does not run the Node.js multiplayer server.";return;}
+ if(!/^https?:\/\//i.test(address)){$("queueText").textContent="Server URL must start with https:// or http://";return;}
+ if(!socket){
+   socket=io(address,{transports:["websocket","polling"],reconnection:true,timeout:10000});
+   bindSocketEvents();
+ }
+ $("queueText").textContent="Connecting to game server…";
+ if(socket.connected){socket.emit("setName",$("callsign").value);socket.emit("queue",{mode,teamSize});}
+ else {
+   socket.once("connect",()=>{socket.emit("setName",$("callsign").value);socket.emit("queue",{mode,teamSize});$("queueText").textContent="Finding players…";});
+   socket.once("connect_error",()=>{$("queueText").textContent="Could not connect. Check the server URL and make sure the server is online.";});
+   socket.connect();
+ }
+}
+function shoot(){
+ if(!room||reloading||ammo<=0||Date.now()-lastShot<defs[weapon].delay)return;lastShot=Date.now();ammo--;$("ammo").textContent=ammo+" / "+reserve;
+ let best=null,limit=weapon==="sniper"?.045:weapon==="shotgun"?.18:.10;
+ for(const [id,p] of Object.entries(players)){if(id===me||(mode!=="Free For All"&&p.team===players[me]?.team))continue;
+  const dx=p.x-camera.position.x,dz=p.z-camera.position.z,angle=Math.atan2(dx,dz),diff=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw)),dist=Math.hypot(dx,dz);
+  if(Math.abs(diff)<limit&&dist<(weapon==="sniper"?145:weapon==="shotgun"?22:95)){limit=Math.abs(diff);best=id;}
+ }
+ if(best&&socket?.connected)socket.emit("shoot",best);
+ if(ammo===0)notice("RELOAD");
+}
+function reload(){if(reloading||ammo===defs[weapon].mag||reserve<=0)return;reloading=true;notice("RELOADING");setTimeout(()=>{let n=Math.min(defs[weapon].mag-ammo,reserve);ammo+=n;reserve-=n;reloading=false;$("ammo").textContent=ammo+" / "+reserve;},950);}
+function applyAim(){let best=null,bd=.22;for(const [id,p] of Object.entries(players)){if(id===me||(mode!=="Free For All"&&p.team===players[me]?.team))continue;let a=Math.atan2(p.x-camera.position.x,p.z-camera.position.z),d=Math.atan2(Math.sin(a-yaw),Math.cos(a-yaw));if(Math.abs(d)<bd){bd=Math.abs(d);best=d;}}if(best!==null)yaw+=best*.10;}
+function animate(){
+ requestAnimationFrame(animate);if(!renderer)return;
+ if(room&&me){let f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-move.y,r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+move.x,dt=.016;
+ camera.position.x+=(Math.sin(yaw)*f+Math.cos(yaw)*r)*dt*7;camera.position.z+=(Math.cos(yaw)*f-Math.sin(yaw)*r)*dt*7;
+ camera.position.x=Math.max(-48,Math.min(48,camera.position.x));camera.position.z=Math.max(-48,Math.min(48,camera.position.z));camera.position.y=1.7;camera.rotation.order="YXZ";camera.rotation.y=yaw;camera.rotation.x=pitch;
+ if(socket?.connected)socket.emit("move",{x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw});
+ if(adminAim)applyAim();
+ }
+ renderer.render(scene,camera);
+}
+$("play").onclick=queue;
+$("tdm").onclick=()=>{mode="Team Deathmatch";$("tdm").classList.add("selected");$("ffa").classList.remove("selected");};
+$("ffa").onclick=()=>{mode="Free For All";$("ffa").classList.add("selected");$("tdm").classList.remove("selected");};
+$("sizes").onclick=e=>{let b=e.target.closest("button[data-size]");if(!b)return;teamSize=Number(b.dataset.size);document.querySelectorAll("#sizes button").forEach(x=>x.classList.toggle("selected",x===b));};
+$("weapons").onclick=e=>{let b=e.target.closest("button[data-weapon]");if(!b)return;document.querySelectorAll("#weapons button").forEach(x=>x.classList.toggle("selected",x===b));setWeapon(b.dataset.weapon);};
+$("fire").onpointerdown=e=>{e.preventDefault();shoot();};$("reload").onpointerdown=e=>{e.preventDefault();reload();};
+$("swap").onclick=()=>{let order=Object.keys(defs),i=order.indexOf(weapon);setWeapon(order[(i+1)%order.length]);};
+function bindSocketEvents(){
+ socket.on("welcome",d=>{me=d.id;});
+ socket.on("profile",p=>{profile=p;$("level").textContent=p.level;});
+ socket.on("queueStatus",d=>$("queueText").textContent="Searching for "+d.mode+" · "+d.teamSize+"v"+d.teamSize+"…");
+ socket.on("matchStart",d=>{room=true;mode=d.mode;teamSize=d.teamSize;$("menu").classList.add("hidden");$("modeHud").textContent=d.mode.toUpperCase();buildArena(d.map);camera.position.set(0,1.7,0);sync(d.players,[0,0]);notice("MATCH START");});
+ socket.on("state",d=>sync(d.players,d.score));
+ socket.on("elimination",d=>{sync(d.players,d.score);if(d.attacker===me)notice("+100 XP · ELIMINATION");if(d.target===me)notice("ELIMINATED");});
+ socket.on("playerLeft",()=>{});
+ socket.on("notice",notice);
+ socket.on("levelUp",d=>{profile.level=d.level;$("level").textContent=d.level;notice("LEVEL UP · "+d.level);});
+ socket.on("matchEnd",d=>{room=false;notice("MATCH COMPLETE · "+d.winner);$("menu").classList.remove("hidden");$("queueText").textContent="Match complete. Find another match.";});
+ socket.on("killstreakReady",d=>{let b=$("killstreak");b.textContent="USE "+d.label;b.classList.remove("hidden");b.onclick=()=>{socket.emit("useKillstreak",d.label);b.classList.add("hidden");};});
+ socket.on("killstreak",d=>notice(d.from+" ACTIVATED "+d.kind));
+ socket.on("adminResult",d=>{$("adminMsg").textContent=d.message;if(d.ok){$("admin").style.display="block";notice("ADMIN ACCESS GRANTED");}});
+ socket.on("adminToolState",d=>{if(d.tool==="aimAssist"){adminAim=d.enabled;$("aim").textContent="Aim assist: "+(adminAim?"ON":"OFF");}if(d.tool==="xray"){xray=d.enabled;$("xray").textContent="X-ray vision: "+(xray?"ON":"OFF");sync(Object.values(players));}});
+}
+$("adminLogin").onclick=()=>{if(!socket?.connected){$("adminMsg").textContent="Connect to your game server first.";return;}socket.emit("adminLogin",$("adminPassword").value);};
+$("aim").onclick=()=>socket?.emit("adminTool","aimAssist");$("xray").onclick=()=>socket?.emit("adminTool","xray");
+$("announce").onclick=()=>socket?.emit("adminNotice",$("adminNoticeText").value);
+const stick=$("stick"),knob=$("knob");let sid=null;
+function stickMove(e){let r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,m=Math.hypot(dx,dy),max=r.width*.34;if(m>max){dx=dx/m*max;dy=dy/m*max;}move.x=dx/max;move.y=dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`;}
+stick.onpointerdown=e=>{sid=e.pointerId;stick.setPointerCapture(sid);stickMove(e);};stick.onpointermove=e=>{if(e.pointerId===sid)stickMove(e);};function stopStick(){sid=null;move={x:0,y:0};knob.style.transform="translate(0,0)";}stick.onpointerup=stopStick;stick.onpointercancel=stopStick;
+document.addEventListener("pointerdown",e=>{if(e.target.closest("button,input,select,#stick,#menu"))return;aimPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;});
+document.addEventListener("pointermove",e=>{if(e.pointerId!==aimPointer)return;let dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.006;pitch=Math.max(-1.2,Math.min(1.2,pitch-dy*.005));});
+document.addEventListener("pointerup",()=>aimPointer=null);
+addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="KeyR")reload();if(e.code==="Space")shoot();if(/^Digit[1-6]$/.test(e.code))setWeapon(Object.keys(defs)[Number(e.code.slice(5))-1]);if(e.code==="Tab"){$("scoreboard").style.opacity="1";e.preventDefault();}});
+addEventListener("keyup",e=>{keys[e.code]=false;if(e.code==="Tab")$("scoreboard").style.opacity="0";});
+addEventListener("resize",()=>{if(camera&&renderer){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+init();setWeapon("assault");
+})();
+</script></body></html>
